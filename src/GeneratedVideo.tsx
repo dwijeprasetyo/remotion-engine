@@ -3,208 +3,131 @@ import {
   AbsoluteFill,
   Sequence,
   useCurrentFrame,
-  useVideoConfig,
   interpolate,
+  Img,
   spring,
+  useVideoConfig,
 } from 'remotion';
 
-interface SceneItem {
-  tag: string;
-  title: string;
-  subtitle: string;
-  from: number;
-  durationInFrames: number;
-}
+// --- KOMPONEN PER SCENE ---
 
-const SCENES: SceneItem[] = [
-  {
-    "tag": "HOOK",
-    "title": "Scene / Shot\tKamera (Angle)\tVisual (Apa yang terjadi di layar)\tAudio (Dialog, SFX, Musik)\tDurasi",
-    "subtitle": "",
-    "from": 0,
-    "durationInFrames": 90
-  },
-  {
-    "tag": "ADEGAN 2",
-    "title": "1\tWide Shot (WS)\tMilo (anak kucing oranye) duduk di atas pagar kayu, menengok ke atas melihat burung-burung terbang di langit biru. Ekornya bergoyang pelan.\tSFX: Suara kicauan burung, angin sepoi-sepoi.Musik: Nada ceria dan penasaran.\t00:00",
-    "subtitle": "00:05",
-    "from": 90,
-    "durationInFrames": 90
-  },
-  {
-    "tag": "ADEGAN 3",
-    "title": "2\tMedium Shot (MS)\tMilo memakai \"sayap\" buatan dari dua potong kardus bekas yang diikat tali rafia di punggungnya. Wajahnya terlihat sangat serius dan bertekad.\tSFX: Suara kardus berderit, suara tali ditarik.Musik: Tempo musik mulai naik (build-up).\t00:05",
-    "subtitle": "00:12",
-    "from": 180,
-    "durationInFrames": 90
-  },
-  {
-    "tag": "ADEGAN 4",
-    "title": "3\tClose Up (CU)\tClose-up wajah Milo yang mengangguk mantap. Dia menarik napas panjang.\tSFX: Suara tarik napas dalam.Musik: Musik berhenti sejenak (hening).\t00:12",
-    "subtitle": "00:15",
-    "from": 270,
-    "durationInFrames": 90
-  },
-  {
-    "tag": "ADEGAN 5",
-    "title": "4\tTracking Shot\tMilo melompat dari pagar! (Dibuat Slow Motion). Tapi bukannya terbang, dia malah jatuh menukik ke bawah.\tSFX: Suara teriak kecil \"Mreong!\", suara angin berdesing.\t00:15",
-    "subtitle": "00:20",
-    "from": 360,
-    "durationInFrames": 90
-  },
-  {
-    "tag": "ADEGAN 6",
-    "title": "5\tWide Shot (WS)\tBruk! Milo jatuh terjerembap ke dalam semak bunga yang rimbun. Hanya ujung ekornya yang kelihatan goyang-goyang di atas semak.\tSFX: Suara benturan empuk \"Bruk!\", daun bergesekan.Musik: Suara record scratch (musik berhenti mendadak).\t00:20",
-    "subtitle": "00:25",
-    "from": 450,
-    "durationInFrames": 90
-  },
-  {
-    "tag": "CTA",
-    "title": "6\tMedium Shot (MS)\tMilo keluar dari semak dengan daun kering menempel di kepalanya. Tiba-tiba seekor burung hinggap di hidungnya. Milo tersenyum lebar (mata menyipit). Layar menggelap (Fade out).\tSFX: Suara \"Meong?\" kecil yang lucu.Musik: Musik ceria kembali bermain, lalu fade out.\t00:25",
-    "subtitle": "00:30",
-    "from": 540,
-    "durationInFrames": 90
-  }
-];
+// Scene 1: Wide Shot (00:00 - 00:05) | Frame 0 - 150
+const Scene1: React.FC = () => {
+  const frame = useCurrentFrame();
+  
+  // Animasi ekor kucing goyang pelan
+  const tailRotation = interpolate(frame, [0, 30, 60, 90, 120, 150], [0, 10, 0, -10, 0, 10]);
 
-const SceneSlide: React.FC<{ scene: SceneItem; index: number; total: number }> = ({
-  scene,
-  index,
-  total,
-}) => {
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#87CEEB' }}>
+      {/* Background Pagar & Langit */}
+      <div style={{ position: 'absolute', bottom: 0, width: '100%', height: '30%', backgroundColor: '#8B4513' }} />
+      
+      {/* Milo (Placeholder, ganti dengan <Img src={...} />) */}
+      <div style={{ position: 'absolute', bottom: '30%', left: '40%', width: 150, height: 150, backgroundColor: 'orange', borderRadius: '50%' }}>
+        {/* Ekor */}
+        <div style={{ 
+          position: 'absolute', right: -40, bottom: 20, width: 60, height: 20, 
+          backgroundColor: 'orange', borderRadius: 10, 
+          transform: `rotate(${tailRotation}deg)`, transformOrigin: 'left center' 
+        }} />
+      </div>
+      
+      {/* Burung */}
+      <div style={{ position: 'absolute', top: '20%', right: '20%', fontSize: 40 }}>🐦</div>
+    </AbsoluteFill>
+  );
+};
+
+// Scene 4: Tracking Shot / Jatuh (00:15 - 00:20) | Frame 450 - 600
+const Scene4: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const enter = spring({
+  // Animasi jatuh (Slow motion effect dengan spring)
+  const fallY = spring({
     frame,
     fps,
-    config: { damping: 14, stiffness: 110 },
+    config: { damping: 15, stiffness: 50 },
   });
 
-  const exitOpacity = interpolate(
-    frame,
-    [scene.durationInFrames - 12, scene.durationInFrames],
-    [1, 0],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
-
-  const translateY = interpolate(enter, [0, 1], [60, 0]);
-  const scale = interpolate(enter, [0, 1], [0.92, 1]);
-  const progressWidth = interpolate(
-    frame,
-    [0, scene.durationInFrames],
-    [0, 100],
-    { extrapolateRight: 'clamp' }
-  );
+  // Milo jatuh dari atas ke bawah
+  const translateY = interpolate(fallY, [0, 1], [-200, 800]);
+  const rotate = interpolate(fallY, [0, 1], [0, 45]); // Berputar saat jatuh
 
   return (
-    <AbsoluteFill
-      style={{
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: '72px 56px',
-        opacity: exitOpacity,
-      }}
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 920,
-          transform: `translateY(${translateY}px) scale(${scale})`,
-          background: 'rgba(255, 255, 255, 0.05)',
-          border: '2px solid rgba(129, 140, 248, 0.35)',
-          borderRadius: 36,
-          padding: '64px 52px',
-          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.35)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 24,
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <span
-            style={{
-              background: '#818cf8',
-              color: '#090d16',
-              fontSize: 24,
-              fontWeight: 800,
-              letterSpacing: 3,
-              padding: '10px 22px',
-              borderRadius: 999,
-            }}
-          >
-            {scene.tag}
-          </span>
-          <span
-            style={{
-              fontSize: 24,
-              fontWeight: 600,
-              color: '#38bdf8',
-            }}
-          >
-            {index + 1} / {total}
-          </span>
-        </div>
-
-        <div
-          style={{
-            fontSize: 68,
-            fontWeight: 800,
-            lineHeight: 1.15,
-            color: '#ffffff',
-            letterSpacing: -1,
-          }}
-        >
-          {scene.title}
-        </div>
-
-        {scene.subtitle ? (
-          <div
-            style={{
-              fontSize: 34,
-              lineHeight: 1.4,
-              color: '#ffffff',
-              opacity: 0.82,
-            }}
-          >
-            {scene.subtitle}
-          </div>
-        ) : null}
-
-        
+    <AbsoluteFill style={{ backgroundColor: '#87CEEB' }}>
+      <div style={{ 
+        position: 'absolute', top: '30%', left: '45%', 
+        width: 150, height: 150, backgroundColor: 'orange', borderRadius: '50%',
+        transform: `translateY(${translateY}px) rotate(${rotate}deg)`,
+        // Tambahkan sayap kardus di sini
+      }}>
+        <div style={{ position: 'absolute', top: -30, left: -50, width: 80, height: 40, backgroundColor: '#D2B48C', border: '2px dashed #8B4513' }} />
+        <div style={{ position: 'absolute', top: -30, right: -50, width: 80, height: 40, backgroundColor: '#D2B48C', border: '2px dashed #8B4513' }} />
       </div>
     </AbsoluteFill>
   );
 };
 
-export const GeneratedVideo: React.FC = () => {
-  const frame = useCurrentFrame();
-  const bgAngle = interpolate(frame, [0, 630], [135, 215]);
+// --- KOMPONEN UTAMA (TIMELINE) ---
 
+export const MiloAnimation: React.FC = () => {
   return (
-    <AbsoluteFill
-      style={{
-        background: `linear-gradient(${bgAngle}deg, #090d16 0%, #1e1b4b 100%)`,
-        fontFamily: 'Inter, system-ui, sans-serif',
-      }}
-    >
+    <AbsoluteFill style={{ backgroundColor: 'black' }}>
       
-      {SCENES.map((scene, index) => (
-        <Sequence
-          key={index}
-          from={scene.from}
-          durationInFrames={scene.durationInFrames}
-        >
-          <SceneSlide scene={scene} index={index} total={SCENES.length} />
-        </Sequence>
-      ))}
+      {/* Scene 1: 00:00 - 00:05 (Frame 0 - 150) */}
+      <Sequence from={0} durationInFrames={150}>
+        <Scene1 />
+      </Sequence>
+
+      {/* Scene 2: 00:05 - 00:12 (Frame 150 - 360) */}
+      <Sequence from={150} durationInFrames={210}>
+        <AbsoluteFill style={{ backgroundColor: '#FFF8DC' }}>
+           {/* Tampilkan Milo pakai sayap kardus */}
+           <div style={{ fontSize: 50, textAlign: 'center', marginTop: 200 }}>
+             [Gambar Medium Shot Milo Pakai Sayap]
+           </div>
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Scene 3: 00:12 - 00:15 (Frame 360 - 450) */}
+      <Sequence from={360} durationInFrames={90}>
+        <AbsoluteFill style={{ backgroundColor: '#FFF8DC' }}>
+           {/* Close up wajah Milo */}
+           <div style={{ fontSize: 50, textAlign: 'center', marginTop: 200 }}>
+             [Close Up Wajah Milo]
+           </div>
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Scene 4: 00:15 - 00:20 (Frame 450 - 600) */}
+      <Sequence from={450} durationInFrames={150}>
+        <Scene4 />
+      </Sequence>
+
+      {/* Scene 5: 00:20 - 00:25 (Frame 600 - 750) */}
+      <Sequence from={600} durationInFrames={150}>
+        <AbsoluteFill style={{ backgroundColor: '#228B22' }}>
+           {/* Semak bunga, ekor goyang */}
+           <div style={{ fontSize: 50, textAlign: 'center', marginTop: 200, color: 'white' }}>
+             [Wide Shot Semak & Ekor Goyang]
+           </div>
+        </AbsoluteFill>
+      </Sequence>
+
+      {/* Scene 6: 00:25 - 00:30 (Frame 750 - 900) */}
+      <Sequence from={750} durationInFrames={150}>
+        <AbsoluteFill style={{ backgroundColor: '#228B22' }}>
+           {/* Milo keluar dari semak, burung di hidung */}
+           <div style={{ fontSize: 50, textAlign: 'center', marginTop: 200, color: 'white' }}>
+             [Medium Shot Milo + Burung di Hidung]
+           </div>
+        </AbsoluteFill>
+      </Sequence>
+
     </AbsoluteFill>
   );
 };
+
+export const GeneratedVideo = MiloAnimation;
