@@ -1,372 +1,189 @@
-import React, {useMemo} from "react";
+import React from 'react';
 import {
   AbsoluteFill,
-  interpolate,
-  random,
-  spring,
+  Sequence,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion";
-import {ThreeCanvas} from "@remotion/three";
-import {useThree} from "@react-three/fiber";
-import * as THREE from "three";
-import {loadFont} from "@remotion/google-fonts/PressStart2P";
+  interpolate,
+  spring,
+} from 'remotion';
 
-const {fontFamily} = loadFont();
+interface SceneItem {
+  tag: string;
+  title: string;
+  subtitle: string;
+  from: number;
+  durationInFrames: number;
+}
 
-// ---------- Tekstur pixel procedural ----------
-const makeTexture = (
-  palette: string[],
-  seed: string,
-  opts?: {topRows?: number; topPalette?: string[]; specks?: string[]}
-) => {
-  const size = 16;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const useTop = opts?.topRows && opts.topPalette && y < opts.topRows;
-      const pal = useTop ? opts!.topPalette! : palette;
-      let color = pal[Math.floor(random(`${seed}-${x}-${y}`) * pal.length)];
-      if (opts?.specks && random(`${seed}-s-${x}-${y}`) > 0.9) {
-        color =
-          opts.specks[
-            Math.floor(random(`${seed}-sp-${x}-${y}`) * opts.specks.length)
-          ];
-      }
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, 1, 1);
-    }
+const SCENES: SceneItem[] = [
+  {
+    "tag": "HOOK",
+    "title": "TIDUR TERUS = SUKSES?",
+    "subtitle": "Ini 10 keajaiban tersembunyi buat kamu kaum rebahan garis keras!",
+    "from": 0,
+    "durationInFrames": 90
+  },
+  {
+    "tag": "POIN UTAMA 1",
+    "title": "HEMAT ENERGI & STRES HILANG",
+    "subtitle": "Kreativitas naik 100%, wajah awet muda, dan tabungan aman tanpa jajan!",
+    "from": 90,
+    "durationInFrames": 150
+  },
+  {
+    "tag": "POIN UTAMA 2",
+    "title": "IMUNITAS KUAT & MOOD STABIL",
+    "subtitle": "Jauh dari drama, fokus tajam saat bangun, dan memori makin kuat!",
+    "from": 240,
+    "durationInFrames": 150
+  },
+  {
+    "tag": "CALL TO ACTION",
+    "title": "TAG TEMAN REBAHANMU!",
+    "subtitle": "Share video ini ke mereka sekarang dan lanjut tidur lagi!",
+    "from": 390,
+    "durationInFrames": 90
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-};
+];
 
-const mat = (map: THREE.Texture) => new THREE.MeshStandardMaterial({map});
-
-// ---------- Kamera ----------
-const CameraRig: React.FC = () => {
-  const {camera} = useThree();
-  camera.lookAt(0, 1.2, 0);
-  return null;
-};
-
-// ---------- Terrain ----------
-const GRID = 11;
-
-const heightAt = (x: number, z: number) => {
-  if (Math.abs(x) <= 1 && Math.abs(z) <= 1) return 0; // area datar untuk Steve
-  return Math.sin(x * 1.3) + Math.cos(z * 1.1) > 0.6 ? 1 : 0;
-};
-
-const Terrain: React.FC = () => {
-  const {grassMats, dirtMat, geo} = useMemo(() => {
-    const dirtPal = ["#866043", "#79553a", "#6b4a31", "#8d6948"];
-    const grassPal = ["#5da23a", "#4f9230", "#6bb344", "#57993a"];
-    const side = makeTexture(dirtPal, "side", {
-      topRows: 3,
-      topPalette: grassPal,
-    });
-    const top = makeTexture(grassPal, "top");
-    const dirt = makeTexture(dirtPal, "dirt");
-    return {
-      grassMats: [
-        mat(side),
-        mat(side),
-        mat(top),
-        mat(dirt),
-        mat(side),
-        mat(side),
-      ],
-      dirtMat: mat(dirt),
-      geo: new THREE.BoxGeometry(1, 1, 1),
-    };
-  }, []);
-
-  const blocks: React.ReactNode[] = [];
-  const half = Math.floor(GRID / 2);
-  for (let x = -half; x <= half; x++) {
-    for (let z = -half; z <= half; z++) {
-      const h = heightAt(x, z);
-      blocks.push(
-        <mesh
-          key={`g-${x}-${z}`}
-          geometry={geo}
-          material={grassMats}
-          position={[x, -0.5 + h, z]}
-        />
-      );
-      if (h > 0) {
-        blocks.push(
-          <mesh
-            key={`d-${x}-${z}`}
-            geometry={geo}
-            material={dirtMat}
-            position={[x, -0.5, z]}
-          />
-        );
-      }
-      blocks.push(
-        <mesh
-          key={`u-${x}-${z}`}
-          geometry={geo}
-          material={dirtMat}
-          position={[x, -1.5, z]}
-        />
-      );
-    }
-  }
-  return <group>{blocks}</group>;
-};
-
-// ---------- Karakter ala Steve ----------
-const Steve: React.FC<{frame: number}> = ({frame}) => {
-  const swing = Math.sin(frame * 0.3) * 0.7;
-  const bob = Math.abs(Math.sin(frame * 0.3)) * 0.04;
-
-  const m = useMemo(
-    () => ({
-      skin: new THREE.MeshStandardMaterial({color: "#c58c63"}),
-      hair: new THREE.MeshStandardMaterial({color: "#3b2a1a"}),
-      shirt: new THREE.MeshStandardMaterial({color: "#00a8a8"}),
-      pants: new THREE.MeshStandardMaterial({color: "#3b3b9c"}),
-      white: new THREE.MeshStandardMaterial({color: "#ffffff"}),
-      eye: new THREE.MeshStandardMaterial({color: "#4a3fb0"}),
-    }),
-    []
-  );
-
-  return (
-    <group position={[0, bob, 0]} scale={0.9}>
-      {/* Kepala */}
-      <group position={[0, 1.75, 0]}>
-        <mesh material={m.skin}>
-          <boxGeometry args={[0.5, 0.5, 0.5]} />
-        </mesh>
-        <mesh material={m.hair} position={[0, 0.2, -0.01]}>
-          <boxGeometry args={[0.52, 0.12, 0.52]} />
-        </mesh>
-        {/* Mata */}
-        {[-0.12, 0.12].map((ex) => (
-          <group key={ex} position={[ex, 0.03, 0.26]}>
-            <mesh material={m.white}>
-              <boxGeometry args={[0.1, 0.07, 0.01]} />
-            </mesh>
-            <mesh material={m.eye} position={[ex > 0 ? -0.02 : 0.02, 0, 0.006]}>
-              <boxGeometry args={[0.05, 0.07, 0.01]} />
-            </mesh>
-          </group>
-        ))}
-      </group>
-      {/* Badan */}
-      <mesh material={m.shirt} position={[0, 1.125, 0]}>
-        <boxGeometry args={[0.5, 0.75, 0.25]} />
-      </mesh>
-      {/* Lengan */}
-      {[-1, 1].map((s) => (
-        <group
-          key={`arm${s}`}
-          position={[s * 0.375, 1.5, 0]}
-          rotation={[swing * -s, 0, 0]}
-        >
-          <mesh material={m.skin} position={[0, -0.375, 0]}>
-            <boxGeometry args={[0.25, 0.75, 0.25]} />
-          </mesh>
-        </group>
-      ))}
-      {/* Kaki */}
-      {[-1, 1].map((s) => (
-        <group
-          key={`leg${s}`}
-          position={[s * 0.125, 0.75, 0]}
-          rotation={[swing * s, 0, 0]}
-        >
-          <mesh material={m.pants} position={[0, -0.375, 0]}>
-            <boxGeometry args={[0.25, 0.75, 0.25]} />
-          </mesh>
-        </group>
-      ))}
-    </group>
-  );
-};
-
-// ---------- Blok ore melayang ----------
-const FloatingOre: React.FC<{
-  frame: number;
-  position: [number, number, number];
-  speck: string[];
-  seed: string;
-}> = ({frame, position, speck, seed}) => {
-  const {mats, geo} = useMemo(() => {
-    const tex = makeTexture(["#7d7d7d", "#8a8a8a", "#6e6e6e", "#777777"], seed, {
-      specks: speck,
-    });
-    return {mats: mat(tex), geo: new THREE.BoxGeometry(1, 1, 1)};
-  }, [seed, speck]);
-
-  const phase = position[0] * 2;
-  return (
-    <mesh
-      geometry={geo}
-      material={mats}
-      position={[
-        position[0],
-        position[1] + Math.sin(frame * 0.07 + phase) * 0.3,
-        position[2],
-      ]}
-      rotation={[frame * 0.02, frame * 0.03, 0]}
-      scale={0.6}
-    />
-  );
-};
-
-// ---------- Awan blok ----------
-const Cloud: React.FC<{frame: number; y: number; z: number; offset: number}> = ({
-  frame,
-  y,
-  z,
-  offset,
+const SceneSlide: React.FC<{ scene: SceneItem; index: number; total: number }> = ({
+  scene,
+  index,
+  total,
 }) => {
-  const x = ((frame * 0.03 + offset) % 24) - 12;
-  const mt = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#ffffff",
-        transparent: true,
-        opacity: 0.9,
-      }),
-    []
-  );
-  return (
-    <group position={[x, y, z]}>
-      {[
-        [0, 0, 0, 3, 0.6, 1.6],
-        [0.6, 0.5, 0, 1.8, 0.5, 1.2],
-      ].map(([px, py, pz, sx, sy, sz], i) => (
-        <mesh key={i} material={mt} position={[px, py, pz]}>
-          <boxGeometry args={[sx, sy, sz]} />
-        </mesh>
-      ))}
-    </group>
-  );
-};
-
-// ---------- Scene utama ----------
-export const MinecraftScene: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps, width, height, durationInFrames} = useVideoConfig();
+  const { fps } = useVideoConfig();
 
-  const worldRotation = frame * 0.012;
-  const intro = spring({frame, fps, config: {damping: 12}});
-  const outro = interpolate(
+  const enter = spring({
     frame,
-    [durationInFrames - 15, durationInFrames],
+    fps,
+    config: { damping: 14, stiffness: 110 },
+  });
+
+  const exitOpacity = interpolate(
+    frame,
+    [scene.durationInFrames - 12, scene.durationInFrames],
     [1, 0],
-    {extrapolateLeft: "clamp"}
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
-  const titleSpring = spring({frame: frame - 10, fps, config: {damping: 10}});
-  const subSpring = spring({frame: frame - 35, fps, config: {damping: 12}});
-
-  const pixelShadow = "4px 4px 0 #3a3a3a, 8px 8px 0 rgba(0,0,0,0.25)";
+  const translateY = interpolate(enter, [0, 1], [60, 0]);
+  const scale = interpolate(enter, [0, 1], [0.92, 1]);
+  const progressWidth = interpolate(
+    frame,
+    [0, scene.durationInFrames],
+    [0, 100],
+    { extrapolateRight: 'clamp' }
+  );
 
   return (
     <AbsoluteFill
       style={{
-        background: "linear-gradient(#6fb7ff 0%, #a9d8ff 60%, #d9efff 100%)",
-        opacity: outro,
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '72px 56px',
+        opacity: exitOpacity,
       }}
     >
-      <ThreeCanvas
-        width={width}
-        height={height}
-        camera={{position: [0, 6, 11], fov: 50}}
-      >
-        <CameraRig />
-        <ambientLight intensity={1.1} />
-        <directionalLight position={[6, 10, 6]} intensity={1.6} />
-
-        <group rotation={[0, worldRotation, 0]} scale={intro}>
-          <Terrain />
-          <Steve frame={frame} />
-          <FloatingOre
-            frame={frame}
-            position={[-3.2, 2.6, 1]}
-            speck={["#4aedd9", "#2bc4b0"]}
-            seed="diamond"
-          />
-          <FloatingOre
-            frame={frame}
-            position={[3.4, 3.2, -1.5]}
-            speck={["#f5d442", "#e0b800"]}
-            seed="gold"
-          />
-          <FloatingOre
-            frame={frame}
-            position={[0.5, 4, -3.5]}
-            speck={["#d83232", "#a82020"]}
-            seed="redstone"
-          />
-        </group>
-
-        <Cloud frame={frame} y={7} z={-4} offset={0} />
-        <Cloud frame={frame} y={8.5} z={-8} offset={12} />
-      </ThreeCanvas>
-
-      {/* Teks overlay */}
-      <AbsoluteFill
+      <div
         style={{
-          alignItems: "center",
-          justifyContent: "flex-start",
-          paddingTop: 170,
-          fontFamily,
-          textAlign: "center",
+          width: '100%',
+          maxWidth: 920,
+          transform: `translateY(${translateY}px) scale(${scale})`,
+          background: 'rgba(255, 255, 255, 0.05)',
+          border: '2px solid rgba(129, 140, 248, 0.35)',
+          borderRadius: 36,
+          padding: '64px 52px',
+          boxShadow: '0 24px 64px rgba(0, 0, 0, 0.35)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 24,
         }}
       >
         <div
           style={{
-            fontSize: 84,
-            color: "#fff",
-            textShadow: pixelShadow,
-            lineHeight: 1.3,
-            transform: `scale(${titleSpring})`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
           }}
         >
-          MINECRAFT
-          <br />
-          <span style={{color: "#ffd84a"}}>STYLE</span>
+          <span
+            style={{
+              background: '#818cf8',
+              color: '#090d16',
+              fontSize: 24,
+              fontWeight: 800,
+              letterSpacing: 3,
+              padding: '10px 22px',
+              borderRadius: 999,
+            }}
+          >
+            {scene.tag}
+          </span>
+          <span
+            style={{
+              fontSize: 24,
+              fontWeight: 600,
+              color: '#38bdf8',
+            }}
+          >
+            {index + 1} / {total}
+          </span>
         </div>
-      </AbsoluteFill>
 
-      <AbsoluteFill
-        style={{
-          alignItems: "center",
-          justifyContent: "flex-end",
-          paddingBottom: 260,
-          fontFamily,
-        }}
-      >
         <div
           style={{
-            fontSize: 38,
-            color: "#fff",
-            textShadow: "3px 3px 0 #3a3a3a",
-            opacity: subSpring,
-            transform: `translateY(${(1 - subSpring) * 60}px)`,
+            fontSize: 68,
+            fontWeight: 800,
+            lineHeight: 1.15,
+            color: '#ffffff',
+            letterSpacing: -1,
           }}
         >
-          Follow untuk lanjutannya!
+          {scene.title}
         </div>
-      </AbsoluteFill>
+
+        {scene.subtitle ? (
+          <div
+            style={{
+              fontSize: 34,
+              lineHeight: 1.4,
+              color: '#ffffff',
+              opacity: 0.82,
+            }}
+          >
+            {scene.subtitle}
+          </div>
+        ) : null}
+
+        
+      </div>
     </AbsoluteFill>
   );
 };
 
-// ---------- Alias Wajib untuk Dapur Pacu ----------
-export const GeneratedVideo = MinecraftScene;
-export default GeneratedVideo;
+export const GeneratedVideo: React.FC = () => {
+  const frame = useCurrentFrame();
+  const bgAngle = interpolate(frame, [0, 480], [135, 215]);
+
+  return (
+    <AbsoluteFill
+      style={{
+        background: `linear-gradient(${bgAngle}deg, #090d16 0%, #1e1b4b 100%)`,
+        fontFamily: 'Inter, system-ui, sans-serif',
+      }}
+    >
+      
+      {SCENES.map((scene, index) => (
+        <Sequence
+          key={index}
+          from={scene.from}
+          durationInFrames={scene.durationInFrames}
+        >
+          <SceneSlide scene={scene} index={index} total={SCENES.length} />
+        </Sequence>
+      ))}
+    </AbsoluteFill>
+  );
+};
