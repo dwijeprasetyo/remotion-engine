@@ -1,187 +1,303 @@
-import React from 'react';
+import React, { useRef, useMemo } from 'react';
 import { AbsoluteFill, Sequence, useCurrentFrame, interpolate, spring, useVideoConfig } from 'remotion';
+import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 
-const MiloBody: React.FC<{ scale?: number; withWings?: boolean }> = ({ scale = 1, withWings = false }) => {
-  const frame = useCurrentFrame();
-  const tailRotation = interpolate(
-    Math.sin(frame / 5),
-    [-1, 1],
-    [-20, 20]
-  );
+// --- VOXEL COMPONENTS ---
 
+const MiloCat: React.FC<{ 
+  position?: [number, number, number], 
+  rotation?: [number, number, number],
+  wingAngle?: number 
+}> = ({ position = [0, 0, 0], rotation = [0, 0, 0], wingAngle = 0 }) => {
   return (
-    <div style={{ 
-      position: 'relative', 
-      width: 150 * scale, 
-      height: 150 * scale, 
-      transform: `scale(${scale})` 
-    }}>
-      {/* Wings */}
-      {withWings && (
-        <>
-          <div style={{ 
-            position: 'absolute', top: 20, left: -60, width: 80, height: 40, 
-            backgroundColor: '#D2B48C', border: '2px dashed #8B4513', borderRadius: 5,
-            transform: `rotate(${Math.sin(frame / 2) * 10}deg)`, transformOrigin: 'right center'
-          }} />
-          <div style={{ 
-            position: 'absolute', top: 20, right: -60, width: 80, height: 40, 
-            backgroundColor: '#D2B48C', border: '2px dashed #8B4513', borderRadius: 5,
-            transform: `rotate(${-Math.sin(frame / 2) * 10}deg)`, transformOrigin: 'left center'
-          }} />
-        </>
-      )}
+    <group position={position} rotation={rotation}>
       {/* Body */}
-      <div style={{ 
-        width: 150, height: 120, backgroundColor: 'orange', borderRadius: '60px 60px 40px 40px', 
-        position: 'absolute', bottom: 0 
-      }} />
-      {/* Ears */}
-      <div style={{ position: 'absolute', top: -10, left: 20, width: 0, height: 0, borderLeft: '20px solid transparent', borderRight: '20px solid transparent', borderBottom: '40px solid orange' }} />
-      <div style={{ position: 'absolute', top: -10, right: 20, width: 0, height: 0, borderLeft: '20px solid transparent', borderRight: '20px solid transparent', borderBottom: '40px solid orange' }} />
+      <mesh position={[0, 0.5, 0]}>
+        <boxGeometry args={[0.8, 0.6, 1.2]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+
+      {/* Head */}
+      <mesh position={[0, 1.1, 0.4]}>
+        <boxGeometry args={[0.7, 0.7, 0.7]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+
       {/* Eyes */}
-      <div style={{ position: 'absolute', top: 40, left: 40, width: 15, height: 15, backgroundColor: 'black', borderRadius: '50%' }} />
-      <div style={{ position: 'absolute', top: 40, right: 40, width: 15, height: 15, backgroundColor: 'black', borderRadius: '50%' }} />
-      {/* Nose */}
-      <div style={{ position: 'absolute', top: 60, left: '50%', transform: 'translateX(-50%)', width: 10, height: 8, backgroundColor: 'pink', borderRadius: '50%' }} />
+      <mesh position={[-0.15, 1.2, 0.76]}>
+        <boxGeometry args={[0.15, 0.15, 0.01]} />
+        <meshStandardMaterial color="#000000" />
+      </mesh>
+      <mesh position={[0.15, 1.2, 0.76]}>
+        <boxGeometry args={[0.15, 0.15, 0.01]} />
+        <meshStandardMaterial color="#000000" />
+      </mesh>
+
+      {/* Ears */}
+      <mesh position={[-0.2, 1.5, 0.4]}>
+        <boxGeometry args={[0.2, 0.2, 0.2]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+      <mesh position={[0.2, 1.5, 0.4]}>
+        <boxGeometry args={[0.2, 0.2, 0.2]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+
       {/* Tail */}
-      <div style={{ 
-        position: 'absolute', left: -30, bottom: 20, width: 60, height: 20, 
-        backgroundColor: 'orange', borderRadius: 10, 
-        transform: `rotate(${tailRotation}deg)`, transformOrigin: 'right center' 
-      }} />
-    </div>
+      <mesh position={[0, 0.7, -0.8]}>
+        <boxGeometry args={[0.2, 0.2, 0.6]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+
+      {/* Legs */}
+      <mesh position={[-0.25, 0, 0.4]}>
+        <boxGeometry args={[0.2, 0.4, 0.2]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+      <mesh position={[0.25, 0, 0.4]}>
+        <boxGeometry args={[0.2, 0.4, 0.2]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+      <mesh position={[-0.25, 0, -0.4]}>
+        <boxGeometry args={[0.2, 0.4, 0.2]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+      <mesh position={[0.25, 0, -0.4]}>
+        <boxGeometry args={[0.2, 0.4, 0.2]} />
+        <meshStandardMaterial color="#FF8C00" />
+      </mesh>
+
+      {/* Cardboard Wings */}
+      <group position={[-0.4, 0.8, 0]} rotation={[0, 0, wingAngle]}>
+        <mesh position={[-0.3, 0, 0]}>
+          <boxGeometry args={[0.6, 0.05, 0.8]} />
+          <meshStandardMaterial color="#D2B48C" />
+        </mesh>
+      </group>
+      <group position={[0.4, 0.8, 0]} rotation={[0, 0, -wingAngle]}>
+        <mesh position={[0.3, 0, 0]}>
+          <boxGeometry args={[0.6, 0.05, 0.8]} />
+          <meshStandardMaterial color="#D2B48C" />
+        </mesh>
+      </group>
+    </group>
   );
 };
+
+const WoodenFence: React.FC = () => {
+  return (
+    <group>
+      {Array.from({ length: 12 }).map((_, i) => (
+        <mesh key={i} position={[i * 1.2 - 6, 0.5, 0]}>
+          <boxGeometry args={[0.2, 1, 0.2]} />
+          <meshStandardMaterial color="#8B4513" />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.7, 0]}>
+        <boxGeometry args={[14, 0.15, 0.15]} />
+        <meshStandardMaterial color="#A0522D" />
+      </mesh>
+    </group>
+  );
+};
+
+const Bush: React.FC<{ position?: [number, number, number] }> = ({ position = [0, 0, 0] }) => {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.4, 0]}>
+        <boxGeometry args={[2, 1.2, 2]} />
+        <meshStandardMaterial color="#228B22" />
+      </mesh>
+      <mesh position={[0.5, 1.1, 0.5]}>
+        <boxGeometry args={[0.3, 0.3, 0.3]} />
+        <meshStandardMaterial color="#FF69B4" />
+      </mesh>
+      <mesh position={[-0.6, 1, -0.4]}>
+        <boxGeometry args={[0.3, 0.3, 0.3]} />
+        <meshStandardMaterial color="#FFD700" />
+      </mesh>
+    </group>
+  );
+};
+
+const Bird: React.FC<{ position?: [number, number, number] }> = ({ position = [0, 0, 0] }) => {
+  const frame = useCurrentFrame();
+  const flap = Math.sin(frame * 0.5) * 0.5;
+  return (
+    <group position={position}>
+      <mesh>
+        <boxGeometry args={[0.3, 0.2, 0.4]} />
+        <meshStandardMaterial color="#4169E1" />
+      </mesh>
+      <mesh position={[0, 0.15, 0.15]}>
+        <boxGeometry args={[0.2, 0.2, 0.2]} />
+        <meshStandardMaterial color="#4169E1" />
+      </mesh>
+      <mesh position={[-0.25, 0, 0]} rotation={[0, 0, flap]}>
+        <boxGeometry args={[0.2, 0.05, 0.3]} />
+        <meshStandardMaterial color="#4169E1" />
+      </mesh>
+      <mesh position={[0.25, 0, 0]} rotation={[0, 0, -flap]}>
+        <boxGeometry args={[0.2, 0.05, 0.3]} />
+        <meshStandardMaterial color="#4169E1" />
+      </mesh>
+    </group>
+  );
+};
+
+// --- SCENES ---
 
 const Scene1: React.FC = () => {
+  const frame = useCurrentFrame();
+  const birdX = interpolate(frame, [0, 150], [5, -5]);
   return (
-    <AbsoluteFill style={{ backgroundColor: '#87CEEB', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      <div style={{ position: 'absolute', bottom: 0, width: '100%', height: '30%', backgroundColor: '#8B4513' }} />
-      <div style={{ position: 'absolute', bottom: '25%', left: '35%' }}>
-        <MiloBody scale={1} />
-      </div>
-      <div style={{ position: 'absolute', top: '20%', right: '20%', fontSize: 50 }}>🐦</div>
-    </AbsoluteFill>
+    <Canvas camera={{ position: [0, 3, 7] }}>
+      <ambientLight intensity={0.7} />
+      <directionalLight position={[5, 10, 5]} intensity={1} />
+      <mesh position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[50, 50]} />
+        <meshStandardMaterial color="#4a7c44" />
+      </mesh>
+      <WoodenFence />
+      <MiloCat position={[0, 1.2, 0]} />
+      <Bird position={[birdX, 4, -2]} />
+    </Canvas>
   );
 };
 
-const Scene2: React.FC = () => {
+const SceneFlying: React.FC = () => {
   const frame = useCurrentFrame();
-  const bounce = Math.abs(Math.sin(frame / 10)) * 20;
-  return (
-    <AbsoluteFill style={{ backgroundColor: '#FFF8DC', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      <div style={{ transform: `translateY(${-bounce}px)` }}>
-        <MiloBody scale={1.5} withWings={true} />
-      </div>
-      <div style={{ position: 'absolute', top: 50, fontSize: 30, fontWeight: 'bold', fontFamily: 'sans-serif' }}>SIAP TERBANG!</div>
-    </AbsoluteFill>
-  );
-};
+  const { fps } = useVideoConfig();
+  const flyProgress = interpolate(frame, [0, 300], [0, 1]);
+  const posX = interpolate(flyProgress, [0, 1], [-8, 8]);
+  const posY = 3 + Math.sin(frame * 0.1) * 0.5;
+  const wingFlap = Math.sin(frame * 0.4) * 0.6;
 
-const Scene3: React.FC = () => {
-  const frame = useCurrentFrame();
-  const blink = frame % 60 > 55 ? 0.1 : 1;
   return (
-    <AbsoluteFill style={{ backgroundColor: '#FFF8DC', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      <div style={{ width: 400, height: 400, backgroundColor: 'orange', borderRadius: '50%', position: 'relative', overflow: 'hidden' }}>
-        {/* Eyes Close Up */}
-        <div style={{ position: 'absolute', top: '30%', left: '20%', width: 60, height: 60 * blink, backgroundColor: 'black', borderRadius: '50%' }} />
-        <div style={{ position: 'absolute', top: '30%', right: '20%', width: 60, height: 60 * blink, backgroundColor: 'black', borderRadius: '50%' }} />
-        {/* Nose */}
-        <div style={{ position: 'absolute', top: '55%', left: '45%', width: 40, height: 30, backgroundColor: 'pink', borderRadius: '50%' }} />
-        {/* Whiskers */}
-        <div style={{ position: 'absolute', top: '60%', left: '10%', width: 100, height: 4, backgroundColor: '#333', transform: 'rotate(10deg)' }} />
-        <div style={{ position: 'absolute', top: '65%', left: '10%', width: 100, height: 4, backgroundColor: '#333' }} />
-        <div style={{ position: 'absolute', top: '60%', right: '10%', width: 100, height: 4, backgroundColor: '#333', transform: 'rotate(-10deg)' }} />
-        <div style={{ position: 'absolute', top: '65%', right: '10%', width: 100, height: 4, backgroundColor: '#333' }} />
-      </div>
-    </AbsoluteFill>
+    <Canvas camera={{ position: [0, 4, 10] }}>
+      <color attach="background" args={['#87CEEB']} />
+      <ambientLight intensity={0.8} />
+      <pointLight position={[10, 10, 10]} />
+      <MiloCat position={[posX, posY, 0]} rotation={[0, Math.PI / 2, 0]} wingAngle={wingFlap} />
+      {/* Clouds */}
+      <mesh position={[-4, 6, -5]}>
+        <boxGeometry args={[2, 1, 1]} />
+        <meshStandardMaterial color="white" />
+      </mesh>
+      <mesh position={[5, 7, -8]}>
+        <boxGeometry args={[3, 1.2, 1]} />
+        <meshStandardMaterial color="white" />
+      </mesh>
+    </Canvas>
   );
 };
 
 const Scene4: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const fallY = spring({ frame, fps, config: { damping: 20, stiffness: 30 } });
-  const translateY = interpolate(fallY, [0, 1], [-200, 800]);
-  const rotate = interpolate(fallY, [0, 1], [0, 720]);
+  const fallProgress = spring({ frame, fps, config: { damping: 20 } });
+  const y = interpolate(fallProgress, [0, 1], [5, 0.5]);
+  const rotZ = interpolate(fallProgress, [0, 1], [0, Math.PI * 2]);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: '#87CEEB' }}>
-      <div style={{ 
-        position: 'absolute', left: '40%', top: '0%',
-        transform: `translateY(${translateY}px) rotate(${rotate}deg)`
-      }}>
-        <MiloBody scale={1.2} withWings={true} />
-      </div>
-      {/* Clouds */}
-      <div style={{ position: 'absolute', top: 100, left: 100, fontSize: 60 }}>☁️</div>
-      <div style={{ position: 'absolute', top: 300, right: 150, fontSize: 80 }}>☁️</div>
-    </AbsoluteFill>
+    <Canvas camera={{ position: [0, 3, 8] }}>
+      <ambientLight intensity={0.7} />
+      <pointLight position={[5, 5, 5]} />
+      <mesh position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[50, 50]} />
+        <meshStandardMaterial color="#4a7c44" />
+      </mesh>
+      <MiloCat position={[0, y, 0]} rotation={[0, 0, rotZ]} />
+    </Canvas>
   );
 };
 
 const Scene5: React.FC = () => {
   const frame = useCurrentFrame();
-  const tailMove = interpolate(Math.sin(frame / 4), [-1, 1], [-30, 30]);
+  const tailWag = Math.sin(frame * 0.3) * 0.5;
   return (
-    <AbsoluteFill style={{ backgroundColor: '#228B22', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      {/* Bushes */}
-      <div style={{ fontSize: 200, display: 'flex', gap: 20 }}>
-        <span>🌳</span><span style={{ marginTop: 40 }}>🌳</span><span>🌳</span>
-      </div>
-      {/* Tail sticking out */}
-      <div style={{ 
-        position: 'absolute', bottom: '40%', left: '50%', width: 80, height: 25, 
-        backgroundColor: 'orange', borderRadius: 15, 
-        transform: `rotate(${tailMove}deg)`, transformOrigin: 'bottom center' 
-      }} />
-      <div style={{ position: 'absolute', bottom: 50, color: 'white', fontSize: 30, fontFamily: 'sans-serif' }}>Milo?</div>
-    </AbsoluteFill>
+    <Canvas camera={{ position: [0, 2, 5] }}>
+      <ambientLight intensity={0.7} />
+      <pointLight position={[5, 5, 5]} />
+      <mesh position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[50, 50]} />
+        <meshStandardMaterial color="#4a7c44" />
+      </mesh>
+      <Bush position={[0, 0.5, 0]} />
+      <group position={[0, 1, -0.5]} rotation={[0, tailWag, 0]}>
+        <mesh>
+          <boxGeometry args={[0.2, 0.2, 0.8]} />
+          <meshStandardMaterial color="#FF8C00" />
+        </mesh>
+      </group>
+    </Canvas>
   );
 };
 
 const Scene6: React.FC = () => {
   const frame = useCurrentFrame();
-  const popUp = spring({ frame, fps: 30, config: { damping: 12 } });
-  const translateY = interpolate(popUp, [0, 1], [200, 0]);
-  
+  const { fps } = useVideoConfig();
+  const jump = spring({ frame, fps, config: { stiffness: 100 } });
+  const z = interpolate(jump, [0, 1], [-1, 2]);
+  const y = interpolate(jump, [0, 1], [0.5, 1.5]);
+
   return (
-    <AbsoluteFill style={{ backgroundColor: '#228B22', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-      <div style={{ position: 'absolute', bottom: 0, width: '100%', height: '40%', backgroundColor: '#006400' }} />
-      <div style={{ transform: `translateY(${translateY}px)` }}>
-        <MiloBody scale={1.5} />
-        {/* Bird on nose */}
-        {frame > 60 && (
-          <div style={{ position: 'absolute', top: 35, left: '46%', fontSize: 40 }}>🐦</div>
-        )}
-      </div>
-      <div style={{ position: 'absolute', top: 80, color: 'white', fontSize: 40, fontWeight: 'bold', fontFamily: 'sans-serif' }}>TEMAN BARU!</div>
-    </AbsoluteFill>
+    <Canvas camera={{ position: [0, 3, 8] }}>
+      <ambientLight intensity={0.8} />
+      <mesh position={[0, -0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[50, 50]} />
+        <meshStandardMaterial color="#4a7c44" />
+      </mesh>
+      <Bush position={[0, 0.5, -1]} />
+      <MiloCat position={[0, y, z]} rotation={[0, 0, 0]} />
+    </Canvas>
   );
 };
 
+// --- MAIN VIDEO COMPONENT ---
+
 export const GeneratedVideo: React.FC = () => {
   return (
-    <AbsoluteFill style={{ backgroundColor: 'black' }}>
+    <AbsoluteFill style={{ backgroundColor: '#87CEEB' }}>
+      {/* Intro: Looking at birds */}
       <Sequence from={0} durationInFrames={150}>
         <Scene1 />
       </Sequence>
-      <Sequence from={150} durationInFrames={210}>
-        <Scene2 />
+
+      {/* Flying Scenes */}
+      <Sequence from={150} durationInFrames={300}>
+        <SceneFlying />
       </Sequence>
-      <Sequence from={360} durationInFrames={90}>
-        <Scene3 />
-      </Sequence>
+
+      {/* Falling Scene */}
       <Sequence from={450} durationInFrames={150}>
         <Scene4 />
       </Sequence>
+
+      {/* Hidden in Bush */}
       <Sequence from={600} durationInFrames={150}>
         <Scene5 />
       </Sequence>
+
+      {/* Jumping Out Reveal */}
       <Sequence from={750} durationInFrames={150}>
         <Scene6 />
+      </Sequence>
+
+      {/* Title Overlay */}
+      <Sequence from={0} durationInFrames={900}>
+        <AbsoluteFill style={{ pointerEvents: 'none', justifyContent: 'flex-start', padding: 50 }}>
+          <h1 style={{ 
+            color: 'white', 
+            fontFamily: 'sans-serif', 
+            fontSize: 60, 
+            textShadow: '4px 4px 0px rgba(0,0,0,0.2)',
+            margin: 0
+          }}>
+            MILO&apos;S ADVENTURE
+          </h1>
+        </AbsoluteFill>
       </Sequence>
     </AbsoluteFill>
   );
