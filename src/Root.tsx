@@ -7,7 +7,7 @@ export const RemotionRoot: React.FC = () => {
     <Composition
       id="MainVideo"
       component={GeneratedVideo}
-      durationInFrames={480}
+      durationInFrames={630}
       fps={30}
       width={1080}
       height={1920}
