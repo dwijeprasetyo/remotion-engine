@@ -1,8 +1,6 @@
 import React, {useMemo} from "react";
 import {
   AbsoluteFill,
-  Composition,
-  registerRoot,
   interpolate,
   random,
   spring,
@@ -113,7 +111,6 @@ const Terrain: React.FC = () => {
           />
         );
       }
-      // lapisan tanah di bawah
       blocks.push(
         <mesh
           key={`u-${x}-${z}`}
@@ -370,18 +367,6 @@ export const MinecraftScene: React.FC = () => {
   );
 };
 
-// ---------- Registrasi komposisi ----------
-export const RemotionRoot: React.FC = () => {
-  return (
-    <Composition
-      id="MinecraftTikTok"
-      component={MinecraftScene}
-      durationInFrames={300} // 10 detik @ 30 fps
-      fps={30}
-      width={1080}
-      height={1920}
-    />
-  );
-};
-
-registerRoot(RemotionRoot);
+// ---------- Alias Wajib untuk Dapur Pacu ----------
+export const GeneratedVideo = MinecraftScene;
+export default GeneratedVideo;
